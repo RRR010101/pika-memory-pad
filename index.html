@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ピカッと記憶パッド</title>
+<meta name="claude:search" content="光る丸いボタンが順番に点灯し、同じ順番でタップして覚える記憶ゲーム。リズムモードでは光る順番に加えてリズムも覚え、メトロノームに合わせてタイミングよく叩くとPERFECTやGOODの判定とスコアが出る。黒いゲーム機風の本体にネオンカラーのアーケードボタンが並ぶ、サイモンやリズムゲームに似た遊び。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
 <style>
@@ -11,7 +12,7 @@
    IDEA: 光るボタンが並んだ携帯ゲーム機の本体
    PICTURE: 白い本体にはめ込まれたパッドのグリッドが順番に光る
    COLOUR and TYPE: ティール地＋白い本体＋光るイエロー/ピンク、Dela Gothic One + M PLUS Rounded
-   LAYOUT: 小見出し→レベル切替→大きなパッド→スコアとスタート */
+   LAYOUT: 小見出し→モード/レベル切替→大きなパッド→スコアとスタート */
 :root{color-scheme:light dark;--bg:light-dark(#12b3a4,#0b2b2e);--body:light-dark(#ffffff,#16393d);--ink:light-dark(#163033,#e9fbf8);--sub:light-dark(#4f6b6e,#9cc7c2);--pad:light-dark(#e6efee,#22494d);--padsh:light-dark(#c3d3d1,#0d2427);--lit:#ffd43b;--ok:#38d9a9;--ng:#ff4f6d}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -26,16 +27,28 @@ button{font:inherit}
 h1{font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:clamp(28px,8vw,42px);line-height:1.05;margin:4px 0 12px;text-align:center;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.18)}
 .dev{--body:#171926;--ink:#f1f3ff;--sub:#a3a8cc;--pad:#262940;--padsh:#0d0e17;background:radial-gradient(120% 70% at 50% 0%,#24273b,var(--body));color:var(--ink);border-radius:32px;padding:18px 18px 22px;box-shadow:0 10px 0 rgba(0,0,0,.18),0 20px 40px rgba(0,0,0,.18)}
 .lv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:var(--pad);border-radius:999px;padding:5px}
+.lv.two{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:8px}
 .lv button{min-height:44px;border:0;border-radius:999px;background:transparent;color:var(--sub);font-weight:800;cursor:pointer;line-height:1.1}
 .lv button small{display:block;font-size:12px;font-weight:500}
 .lv button[aria-pressed=true]{background:var(--ink);color:var(--body)}
+.two button[aria-pressed=true]{background:var(--lit);color:#171926}
 .lv button:disabled{opacity:.5;cursor:default}
 .screen{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:14px 2px 12px}
 .msg{font-weight:800;font-size:18px;min-height:28px}
 .stat{display:flex;gap:14px;font-size:13px;color:var(--sub);white-space:nowrap}
 .stat b{display:block;font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:24px;line-height:1;color:var(--ink);text-align:right}
+.stat .sc{display:none}.rhy .stat .sc{display:block}
+.rbar{display:none;justify-content:space-between;align-items:center;margin:-4px 2px 12px}
+.rhy .rbar{display:flex}
+.beat{display:flex;gap:8px}
+.beat i{width:14px;height:14px;border-radius:50%;background:var(--pad);transition:background .08s,box-shadow .08s}
+.beat i.on{background:var(--lit);box-shadow:0 0 12px var(--lit)}
+.beat i.acc{background:var(--ng);box-shadow:0 0 12px var(--ng)}
+.hearts{font-size:20px;letter-spacing:3px;color:var(--ng)}
+.hearts .off{opacity:.2}
+.combo{font-size:13px;color:var(--sub);font-weight:800;min-width:5em;text-align:center}
+.gwrap{position:relative}
 .grid{display:grid;gap:clamp(10px,3vw,20px);aspect-ratio:1;touch-action:manipulation;padding:clamp(6px,2vw,12px);background:#0e0f18;border-radius:24px;box-shadow:inset 0 4px 14px rgba(0,0,0,.6)}
-/* アーケード風の丸い押しボタン。消灯時も自分の色がうっすら見える */
 .p{--c:#ff3df0;--d:clamp(4px,1.3vw,8px);position:relative;border:0;padding:0;cursor:pointer;border-radius:50%;width:100%;aspect-ratio:1;align-self:center;
  background:radial-gradient(circle at 50% 36%,color-mix(in srgb,var(--c) 42%,#2c2e42) 0 50%,color-mix(in srgb,var(--c) 20%,#121320) 100%);
  box-shadow:0 0 0 4px #07080e,0 0 0 7px #3a3d58,0 var(--d) 0 4px #04050a,inset 0 -6px 0 rgba(0,0,0,.35),inset 0 3px 0 rgba(255,255,255,.2);
@@ -45,13 +58,17 @@ h1{font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:clamp(28px
 .p.on,.p.tap,.p.bad,.p.ans{background:radial-gradient(circle at 50% 42%,#fff 0 10%,var(--c) 46%,color-mix(in srgb,var(--c) 65%,#000) 100%);
  box-shadow:0 0 0 4px #07080e,0 0 0 7px var(--c),0 0 16px 8px var(--c),0 0 50px 18px color-mix(in srgb,var(--c) 55%,transparent),inset 0 0 16px rgba(255,255,255,.65);filter:saturate(1.35)}
 .p.on{transform:translateY(2px)}
-.p.tap{transform:translateY(var(--d));box-shadow:0 0 0 4px #07080e,0 0 0 7px var(--c),0 0 16px 8px var(--c),0 0 50px 18px color-mix(in srgb,var(--c) 55%,transparent),inset 0 0 16px rgba(255,255,255,.65)}
+.p.tap{transform:translateY(var(--d))}
 .p.bad{--c:#ff1f4b;transform:translateY(var(--d))}
 .p.ans{animation:ans .5s steps(2,jump-none) 3}
 @keyframes ans{50%{filter:brightness(.35)}}
 .grid.lock .p{cursor:default}
 .grid.win{animation:win .4s}
 @keyframes win{50%{transform:scale(1.02)}}
+.judge{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;font-family:"Dela Gothic One",sans-serif;font-size:clamp(26px,8vw,40px);line-height:1;color:#fff;text-shadow:0 0 14px var(--jc,#ffd43b),0 3px 0 rgba(0,0,0,.6);opacity:0;white-space:nowrap}
+.judge.show{animation:jd .6s ease-out}
+@keyframes jd{0%{opacity:0;transform:translate(-50%,-30%) scale(.7)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.12)}70%{opacity:1}100%{opacity:0;transform:translate(-50%,-75%) scale(1)}}
+@media (prefers-reduced-motion:reduce){.judge.show{opacity:1}}
 .bar{height:8px;background:var(--pad);border-radius:99px;margin-top:14px;overflow:hidden}
 .bar i{display:block;height:100%;width:0;background:var(--ok);border-radius:99px;transition:width .15s}
 .ctl{display:flex;gap:10px;justify-content:center;margin-top:18px;flex-wrap:wrap}
@@ -65,9 +82,13 @@ h1{font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:clamp(28px
 .best div{background:rgba(255,255,255,.16);border-radius:14px;padding:8px;text-align:center;color:#fff;font-size:13px}
 .best b{display:block;font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:22px}
 </style>
-<div class="wrap">
+<div class="wrap" id="wrap">
   <h1>ピカッと記憶パッド</h1>
   <div class="dev">
+    <div class="lv two" id="mode" role="group" aria-label="モード">
+      <button data-m="mem" aria-pressed="true">きおく<small>順番を覚える</small></button>
+      <button data-m="rhy" aria-pressed="false">リズム<small>リズムも覚える</small></button>
+    </div>
     <div class="lv" id="lv" role="group" aria-label="レベル">
       <button data-n="3" aria-pressed="true">初級<small>3×3</small></button>
       <button data-n="4" aria-pressed="false">中級<small>4×4</small></button>
@@ -75,9 +96,17 @@ h1{font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:clamp(28px
     </div>
     <div class="screen">
       <div class="msg" id="msg" aria-live="polite">スタートを押してね</div>
-      <div class="stat"><div>ラウンド<b id="rd">0</b></div><div>ベスト<b id="bs">0</b></div></div>
+      <div class="stat"><div>ラウンド<b id="rd">0</b></div><div class="sc">スコア<b id="sc">0</b></div><div>ベスト<b id="bs">0</b></div></div>
     </div>
-    <div class="grid lock" id="grid"></div>
+    <div class="rbar">
+      <div class="beat" id="beat" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <div class="combo" id="cb"></div>
+      <div class="hearts" id="hearts" aria-label="ライフ"></div>
+    </div>
+    <div class="gwrap">
+      <div class="grid lock" id="grid"></div>
+      <div class="judge" id="jd" aria-live="polite"></div>
+    </div>
     <div class="bar" aria-hidden="true"><i id="prog"></i></div>
     <div class="ctl">
       <button class="btn" id="start">スタート</button>
@@ -86,48 +115,61 @@ h1{font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:clamp(28px
   </div>
   <div class="best" id="best"></div>
   <details class="how"><summary>あそびかた</summary>
-    <p>パッドが順番に光るので、よく見て覚えよう。光り終わったら同じ順番でタップ。正解するたびに光る数が1つ増えていきます。1回でも間違えたらゲームオーバー。レベルが上がるとマスが増えて、光るスピードも少しずつ速くなります。</p>
+    <p><b>きおくモード</b>：パッドが順番に光るので、よく見て覚えよう。光り終わったら同じ順番でタップ。正解するたびに光る数が1つ増えていきます。1回でも間違えたらゲームオーバー。</p>
+    <p><b>リズムモード</b>：メトロノームに合わせて、パッドが「順番」と「リズム」つきで光ります。見終わったら4拍のカウントのあと、同じ順番・同じリズムでタップ。タイミングがぴったりならPERFECT、少しズレてもGOOD。ボタン違い・早すぎ・遅すぎ・叩き忘れでハートが1つ減り、3つなくなるとゲームオーバー。ラウンドが進むとテンポが上がり、半拍や2拍のリズムも混ざります。コンボが続くほどスコアが伸びます。</p>
   </details>
 </div>
 
 <script>
 {
 const $=id=>document.getElementById(id);
-const grid=$('grid'),msg=$('msg');
+const grid=$('grid'),msg=$('msg'),wrap=$('wrap');
 const LV={3:'初級',4:'中級',5:'上級'};
 const NOTES=[262,294,330,349,392,440,494,523,587,659,698,784,880,988,1047,1175,1319,1397,1568,1760,1976,2093,2349,2637,2794];
-let n=3,seq=[],step=0,state='idle',timers=[],actx=null,sound=true;
-let best={3:0,4:0,5:0};
-try{Object.assign(best,JSON.parse(localStorage.getItem('pikaBest')||'{}'));const s=JSON.parse(localStorage.getItem('pikaSet')||'{}');if(s.n)n=s.n;if(s.sound===false)sound=false}catch(e){}
-const saveSet=()=>{try{localStorage.setItem('pikaSet',JSON.stringify({n,sound}))}catch(e){}};
-const saveBest=()=>{try{localStorage.setItem('pikaBest',JSON.stringify(best))}catch(e){}};
+const WIN=260;
+let mode='mem',n=3,seq=[],off=[],exp=[],step=0,state='idle',timers=[],actx=null,sound=true;
+let hearts=3,score=0,combo=0;
+let best={3:0,4:0,5:0},bestR={3:0,4:0,5:0};
+try{Object.assign(best,JSON.parse(localStorage.getItem('pikaBest')||'{}'));Object.assign(bestR,JSON.parse(localStorage.getItem('pikaBestR')||'{}'));const s=JSON.parse(localStorage.getItem('pikaSet')||'{}');if(s.n)n=s.n;if(s.sound===false)sound=false;if(s.mode==='rhy')mode='rhy'}catch(e){}
+const saveSet=()=>{try{localStorage.setItem('pikaSet',JSON.stringify({n,sound,mode}))}catch(e){}};
+const saveBest=()=>{try{localStorage.setItem('pikaBest',JSON.stringify(best));localStorage.setItem('pikaBestR',JSON.stringify(bestR))}catch(e){}};
+const B=()=>mode==='rhy'?bestR:best;
 
 function tone(f,d=.18,type='triangle',vol=.15){
   if(!sound)return;
   try{
     actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+    if(actx.state==='suspended')actx.resume();
     const o=actx.createOscillator(),g=actx.createGain(),t=actx.currentTime;
     o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);
     o.connect(g).connect(actx.destination);o.start(t);o.stop(t+d);
   }catch(e){}
 }
+const tick=acc=>tone(acc?1568:1175,.035,'square',acc?.07:.03);
 const later=(fn,ms)=>timers.push(setTimeout(fn,ms));
 const clearTimers=()=>{timers.forEach(clearTimeout);timers=[]};
 
 function build(){
+  wrap.classList.toggle('rhy',mode==='rhy');
   grid.style.gridTemplateColumns=`repeat(${n},minmax(0,1fr))`;
   grid.innerHTML=Array.from({length:n*n},(_,i)=>`<button class="p" data-i="${i}" aria-label="ボタン ${i+1}" style="--c:hsl(${Math.round((i*137.508+300)%360)} 100% 58%)"></button>`).join('');
   document.querySelectorAll('#lv button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.n===n));
-  $('bs').textContent=best[n];$('rd').textContent=0;$('prog').style.width='0';
-  showBest();
+  document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode));
+  $('bs').textContent=B()[n];$('rd').textContent=0;$('sc').textContent=0;$('prog').style.width='0';$('cb').textContent='';
+  hearts=3;drawHearts();showBest();
 }
-function showBest(){$('best').innerHTML=[3,4,5].map(k=>`<div>${LV[k]}ベスト<b>${best[k]}</b></div>`).join('')}
+function showBest(){const b=B(),u=mode==='rhy'?'点':'';$('best').innerHTML=[3,4,5].map(k=>`<div>${LV[k]}ベスト<b>${b[k]}${u}</b></div>`).join('')}
+function drawHearts(){$('hearts').innerHTML=[0,1,2].map(k=>`<span class="${k<hearts?'':'off'}">♥</span>`).join('');$('hearts').setAttribute('aria-label',`ライフ ${hearts}`)}
 const pad=i=>grid.children[i];
 function flash(i,cls,ms){const p=pad(i);p.classList.add(cls);later(()=>p.classList.remove(cls),ms)}
-function setLock(on){grid.classList.toggle('lock',on);document.querySelectorAll('#lv button').forEach(b=>b.disabled=state==='show'||state==='input')}
+function setLock(on){grid.classList.toggle('lock',on);const busy=state==='show'||state==='input'||state==='count';document.querySelectorAll('#lv button,#mode button').forEach(b=>b.disabled=busy)}
+function pulse(b,acc){const d=$('beat').children[b%4];d.className=acc?'acc':'on';setTimeout(()=>d.className='',110)}
+let jdT;
+function judge(t,c){const j=$('jd');j.textContent=t;j.style.setProperty('--jc',c);j.classList.remove('show');void j.offsetWidth;j.classList.add('show');clearTimeout(jdT);jdT=setTimeout(()=>{j.textContent='';j.classList.remove('show')},650)}
 
 function start(){
-  clearTimers();seq=[];state='idle';
+  clearTimers();seq=[];off=[];state='idle';hearts=3;score=0;combo=0;
+  drawHearts();$('sc').textContent=0;$('cb').textContent='';
   [...grid.children].forEach(p=>p.className='p');
   $('start').textContent='やり直す';
   nextRound();
@@ -135,9 +177,14 @@ function start(){
 function nextRound(){
   // 直前と同じマスが続かないように選ぶ
   let r;do{r=Math.floor(Math.random()*n*n)}while(seq.length&&r===seq[seq.length-1]);
+  if(mode==='rhy'){
+    // 序盤は1拍ずつ、慣れてきたら半拍・2拍も混ぜる
+    const g=seq.length<2?[1]:seq.length<4?[1,1,.5]:[.5,1,1,.5,2];
+    off.push(seq.length?off[off.length-1]+g[Math.floor(Math.random()*g.length)]:0);
+  }
   seq.push(r);step=0;
   $('rd').textContent=seq.length;$('prog').style.width='0';
-  play();
+  mode==='rhy'?playR():play();
 }
 function play(){
   state='show';setLock(true);msg.textContent='よく見て…';
@@ -145,35 +192,83 @@ function play(){
   seq.forEach((i,k)=>later(()=>{flash(i,'on',on);tone(NOTES[i])},500+k*gap));
   later(()=>{state='input';setLock(false);msg.textContent='同じ順番でタップ！'},500+seq.length*gap);
 }
+function playR(){
+  state='show';setLock(true);msg.textContent='リズムごと覚えて…';
+  const bpm=Math.min(150,84+seq.length*3+(n-3)*6),bt=60000/bpm,t0=performance.now();
+  const last=off[off.length-1],len=Math.ceil(last)+1,lead=500;
+  const lit=Math.min(bt*.45,280);
+  for(let b=0;b<len;b++)later(()=>{tick(false);pulse(b)},lead+b*bt);
+  seq.forEach((i,k)=>later(()=>{flash(i,'on',lit);tone(NOTES[i],.16)},lead+off[k]*bt));
+  const cs=lead+(len+1)*bt,is=cs+4*bt;
+  for(let c=0;c<4;c++)later(()=>{state='count';tick(true);pulse(c,true);msg.textContent=`カウント ${c+1}・・・`},cs+c*bt);
+  exp=off.map(o=>t0+is+o*bt);
+  later(()=>{state='input';setLock(false)},is-WIN);
+  later(()=>{if(state==='input')msg.textContent='リズムに合わせてタップ！'},is);
+  for(let b=0;b<len;b++)later(()=>{if(state==='input'){tick(false);pulse(b)}},is+b*bt);
+  off.forEach((o,k)=>later(()=>{if(state==='input'&&step===k)lose(k,'ミス！')},is+o*bt+WIN));
+}
 function tap(i){
   if(state!=='input')return;
+  if(mode==='rhy')return tapR(i);
   if(i===seq[step]){
     flash(i,'tap',200);tone(NOTES[i],.15);step++;
     $('prog').style.width=(step/seq.length*100)+'%';
-    if(step===seq.length){
-      state='wait';setLock(true);
-      if(seq.length>best[n]){best[n]=seq.length;saveBest();$('bs').textContent=best[n];showBest()}
-      msg.textContent=['いいね！','すごい！','その調子！','天才！'][Math.floor(Math.random()*4)];
-      grid.classList.remove('win');void grid.offsetWidth;grid.classList.add('win');
-      later(()=>{tone(784,.1,'square',.08)},120);later(()=>tone(1047,.14,'square',.08),220);
-      later(nextRound,900);
-    }
+    if(step===seq.length)clear();
   }else{
     state='over';setLock(true);
     pad(i).classList.add('bad');pad(seq[step]).classList.add('ans');
     tone(160,.5,'sawtooth',.14);
     try{navigator.vibrate&&navigator.vibrate([80,50,80])}catch(e){}
-    const got=seq.length-1;
-    msg.textContent=`ざんねん！ ${got}ラウンドクリア`;
-    $('start').textContent='もう一回';
-    setLock(true);document.querySelectorAll('#lv button').forEach(b=>b.disabled=false);
+    msg.textContent=`ざんねん！ ${seq.length-1}ラウンドクリア`;
+    $('start').textContent='もう一回';setLock(true);
   }
 }
+function tapR(i){
+  const d=performance.now()-exp[step];
+  if(i!==seq[step]){flash(i,'bad',260);return lose(step,'ちがう！')}
+  if(d<-WIN)return lose(step,'早すぎ！');
+  flash(i,'tap',180);tone(NOTES[i],.15);
+  const a=Math.abs(d);
+  if(a<=70){combo++;add(100);judge('PERFECT','#ffd43b')}
+  else if(a<=140){combo++;add(60);judge('GOOD','#38d9a9')}
+  else{combo=0;add(20);judge(d<0?'ちょい早':'ちょい遅','#8ea0ff')}
+  advance();
+}
+function add(p){score+=Math.round(p*(1+Math.min(combo,20)*.05));$('sc').textContent=score;$('cb').textContent=combo>1?`${combo} コンボ`:''}
+function lose(k,t){
+  hearts--;combo=0;$('cb').textContent='';drawHearts();judge(t,'#ff1f4b');
+  flash(seq[k],'ans',900);tone(160,.3,'sawtooth',.12);
+  try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}
+  if(hearts<=0){
+    clearTimers();state='over';
+    if(score>bestR[n]){bestR[n]=score;saveBest();$('bs').textContent=score;showBest()}
+    msg.textContent=`ゲームオーバー！ ${score}点`;
+    $('start').textContent='もう一回';setLock(true);
+    [...grid.children].forEach(p=>p.className='p');pad(seq[k]).classList.add('ans');
+    return;
+  }
+  advance();
+}
+function advance(){
+  step++;$('prog').style.width=(step/seq.length*100)+'%';
+  if(step===seq.length)clear();
+}
+function clear(){
+  state='wait';setLock(true);
+  const b=B(),v=mode==='rhy'?score:seq.length;
+  if(v>b[n]){b[n]=v;saveBest();$('bs').textContent=v;showBest()}
+  msg.textContent=['いいね！','すごい！','その調子！','天才！'][Math.floor(Math.random()*4)];
+  grid.classList.remove('win');void grid.offsetWidth;grid.classList.add('win');
+  later(()=>tone(784,.1,'square',.08),120);later(()=>tone(1047,.14,'square',.08),220);
+  later(nextRound,mode==='rhy'?1100:900);
+}
+function reset(t){clearTimers();state='idle';saveSet();build();msg.textContent=t;$('start').textContent='スタート';setLock(true)}
 
 grid.addEventListener('pointerdown',e=>{const p=e.target.closest('.p');if(p){e.preventDefault();tap(+p.dataset.i)}});
 grid.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const p=e.target.closest('.p');if(p){e.preventDefault();tap(+p.dataset.i)}}});
 $('start').addEventListener('click',()=>{tone(660,.08,'square',.06);start()});
-$('lv').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;clearTimers();n=+b.dataset.n;state='idle';saveSet();build();msg.textContent=`${LV[n]}（${n}×${n}）スタートを押してね`;$('start').textContent='スタート';setLock(true)});
+$('lv').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;n=+b.dataset.n;reset(`${LV[n]}（${n}×${n}）スタートを押してね`)});
+$('mode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;mode=b.dataset.m;reset(mode==='rhy'?'リズムモード！スタートを押してね':'きおくモード！スタートを押してね')});
 $('snd').addEventListener('click',()=>{sound=!sound;$('snd').textContent=sound?'音 オン':'音 オフ';$('snd').setAttribute('aria-pressed',sound);saveSet()});
 $('snd').textContent=sound?'音 オン':'音 オフ';$('snd').setAttribute('aria-pressed',sound);
 build();
