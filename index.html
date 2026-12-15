@@ -148,7 +148,22 @@ function tone(f,d=.18,type='triangle',vol=.15){
     o.connect(g).connect(actx.destination);o.start(t);o.stop(t+d);
   }catch(e){}
 }
-const tick=acc=>tone(acc?1568:1175,.035,'square',acc?.07:.03);
+// メトロノームはパッドの音（ドレミの音程）と区別しやすいよう、ノイズで作る「チッ」「カッ」という打楽器の音
+let noise=null;
+function tick(acc){
+  if(!sound)return;
+  try{
+    actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+    if(actx.state==='suspended')actx.resume();
+    if(!noise){noise=actx.createBuffer(1,actx.sampleRate*.1,actx.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+    const src=actx.createBufferSource(),f=actx.createBiquadFilter(),g=actx.createGain(),t=actx.currentTime;
+    src.buffer=noise;
+    if(acc){f.type='bandpass';f.frequency.value=900;f.Q.value=3}else{f.type='highpass';f.frequency.value=7000}
+    const v=acc?.5:.22,d=acc?.06:.03;
+    g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);
+    src.connect(f).connect(g).connect(actx.destination);src.start(t);src.stop(t+d);
+  }catch(e){}
+}
 const later=(fn,ms)=>timers.push(setTimeout(fn,ms));
 const clearTimers=()=>{timers.forEach(clearTimeout);timers=[]};
 
