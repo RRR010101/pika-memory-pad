@@ -30,6 +30,8 @@ button{font:inherit}
 .wrap.rhy.playing{--chrome:326px}
 .playing h1,.playing #mode,.playing #lv,.playing .best,.playing .how{display:none}
 .playing .screen{margin-top:4px}
+.back{display:none}.playing .back{display:inline-block}
+.playing .ctl{flex-wrap:nowrap;gap:8px}.playing .btn{padding:0 22px}.playing .sw{padding:0 12px}
 html.lock,html.lock body{overflow:hidden;overscroll-behavior:none}
 h1{font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:clamp(28px,8vw,42px);line-height:1.05;margin:4px 0 12px;text-align:center;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.18)}
 .dev{--body:#171926;--ink:#f1f3ff;--sub:#a3a8cc;--pad:#262940;--padsh:#0d0e17;background:radial-gradient(120% 70% at 50% 0%,#24273b,var(--body));color:var(--ink);border-radius:32px;padding:18px 18px 22px;box-shadow:0 10px 0 rgba(0,0,0,.18),0 20px 40px rgba(0,0,0,.18)}
@@ -119,6 +121,7 @@ h1{font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:clamp(28px
     </div>
     <div class="bar" aria-hidden="true"><i id="prog"></i></div>
     <div class="ctl">
+      <button class="sw back" id="back">← もどる</button>
       <button class="btn" id="start">スタート</button>
       <button class="sw" id="snd" aria-pressed="true">音 オン</button>
     </div>
@@ -126,7 +129,7 @@ h1{font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:clamp(28px
   <div class="best" id="best"></div>
   <details class="how"><summary>あそびかた</summary>
     <p><b>きおくモード</b>：パッドが順番に光るので、よく見て覚えよう。光り終わったら同じ順番でタップ。正解するたびに光る数が1つ増えていきます。1回でも間違えたらゲームオーバー。</p>
-    <p><b>リズムモード</b>：メトロノームに合わせて、パッドが「順番」と「リズム」つきで光ります。見終わったら4拍のカウントのあと、同じ順番・同じリズムでタップ。タイミングがぴったりならPERFECT、少しズレてもGOOD。ボタン違い・早すぎ・遅すぎ・叩き忘れでハートが1つ減り、3つなくなるとゲームオーバー。ラウンドが進むとテンポが上がり、半拍や2拍のリズムも混ざります。PERFECTは3点、GOODは2点、ちょい早・ちょい遅は1点。10コンボごとにボーナス5点。</p>
+    <p><b>リズムモード</b>：メトロノームに合わせて、パッドが「順番」と「リズム」つきで光ります。見終わったら4拍のカウントのあと、同じ順番・同じリズムでタップ。タイミングがぴったりならPERFECT、少しズレてもGOOD。ボタン違い・早すぎ・遅すぎ・叩き忘れでハートが1つ減り、3つなくなるとゲームオーバー。最初に光る音の数は初級1つ・中級3つ・上級5つ。ラウンドが進むとテンポが上がり、半拍や2拍のリズムも混ざります。PERFECTは3点、GOODは2点、ちょい早・ちょい遅は1点。10コンボごとにボーナス5点。</p>
   </details>
 </div>
 
@@ -200,7 +203,9 @@ function start(){
   playOn(true);
   nextRound();
 }
-function nextRound(){
+// リズムモードの最初の音の数：初級1・中級3・上級5
+const FIRST={3:1,4:3,5:5};
+function addNote(){
   // 直前と同じマスが続かないように選ぶ
   let r;do{r=Math.floor(Math.random()*n*n)}while(seq.length&&r===seq[seq.length-1]);
   if(mode==='rhy'){
@@ -208,8 +213,13 @@ function nextRound(){
     const g=seq.length<2?[1]:seq.length<4?[1,1,.5]:[.5,1,1,.5,2];
     off.push(seq.length?off[off.length-1]+g[Math.floor(Math.random()*g.length)]:0);
   }
-  seq.push(r);step=0;
-  $('rd').textContent=seq.length;$('prog').style.width='0';
+  seq.push(r);
+}
+function nextRound(){
+  const first=mode==='rhy'?FIRST[n]:1;
+  if(!seq.length)while(seq.length<first)addNote();else addNote();
+  step=0;
+  $('rd').textContent=seq.length-first+1;$('prog').style.width='0';
   mode==='rhy'?playR():play();
 }
 function play(){
@@ -296,6 +306,7 @@ grid.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const p=e.t
 $('start').addEventListener('click',()=>{tone(660,.08,'square',.06);start()});
 $('lv').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;n=+b.dataset.n;reset(`${LV[n]}（${n}×${n}）スタートを押してね`)});
 $('mode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;mode=b.dataset.m;reset(mode==='rhy'?'リズムモード！スタートを押してね':'きおくモード！スタートを押してね')});
+$('back').addEventListener('click',()=>reset(mode==='rhy'?'リズムモード！スタートを押してね':'きおくモード！スタートを押してね'));
 $('snd').addEventListener('click',()=>{sound=!sound;$('snd').textContent=sound?'音 オン':'音 オフ';$('snd').setAttribute('aria-pressed',sound);saveSet()});
 $('snd').textContent=sound?'音 オン':'音 オフ';$('snd').setAttribute('aria-pressed',sound);
 build();
