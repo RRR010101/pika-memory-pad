@@ -129,7 +129,7 @@ h1{font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:clamp(28px
   <div class="best" id="best"></div>
   <details class="how"><summary>あそびかた</summary>
     <p><b>きおくモード</b>：パッドが順番に光るので、よく見て覚えよう。光り終わったら同じ順番でタップ。正解するたびに光る数が1つ増えていきます。1回でも間違えたらゲームオーバー。</p>
-    <p><b>リズムモード</b>：メトロノームに合わせて、パッドが「順番」と「リズム」つきで光ります。見終わったら4拍のカウントのあと、同じ順番・同じリズムでタップ。タイミングがぴったりならPERFECT、少しズレてもGOOD。ボタン違い・早すぎ・遅すぎ・叩き忘れでハートが1つ減り、3つなくなるとゲームオーバー。最初に光る音の数は初級1つ・中級3つ・上級5つ。ラウンドが進むとテンポが上がり、半拍や2拍のリズムも混ざります。PERFECTは3点、GOODは2点、ちょい早・ちょい遅は1点。10コンボごとにボーナス5点。</p>
+    <p><b>リズムモード</b>：メトロノームに合わせて、パッドが「順番」と「リズム」つきで光ります。見終わったら4拍のカウントのあと、同じ順番・同じリズムでタップ。タイミングがぴったりならPERFECT、少しズレてもGOOD。ボタン違い・早すぎ・遅すぎ・叩き忘れでハートが1つ減り、3つなくなるとゲームオーバー。最初に光る音の数は初級1つ・中級3つ・上級5つ、1ラウンドごとに増える数は初級1つ・中級2つ・上級3つ。ラウンドが進むとテンポが上がり、半拍や2拍のリズムも混ざります。PERFECTは3点、GOODは2点、ちょい早・ちょい遅は1点。10コンボごとにボーナス5点。</p>
   </details>
 </div>
 
@@ -205,6 +205,9 @@ function start(){
 }
 // リズムモードの最初の音の数：初級1・中級3・上級5
 const FIRST={3:1,4:3,5:5};
+// 1ラウンドごとに増える音の数：初級1・中級2・上級3
+const ADD={3:1,4:2,5:3};
+let round=0;
 function addNote(){
   // 直前と同じマスが続かないように選ぶ
   let r;do{r=Math.floor(Math.random()*n*n)}while(seq.length&&r===seq[seq.length-1]);
@@ -216,10 +219,11 @@ function addNote(){
   seq.push(r);
 }
 function nextRound(){
-  const first=mode==='rhy'?FIRST[n]:1;
-  if(!seq.length)while(seq.length<first)addNote();else addNote();
+  const rhy=mode==='rhy',fresh=!seq.length,target=fresh?(rhy?FIRST[n]:1):seq.length+(rhy?ADD[n]:1);
+  while(seq.length<target)addNote();
+  round=fresh?1:round+1;
   step=0;
-  $('rd').textContent=seq.length-first+1;$('prog').style.width='0';
+  $('rd').textContent=round;$('prog').style.width='0';
   mode==='rhy'?playR():play();
 }
 function play(){
@@ -230,7 +234,7 @@ function play(){
 }
 function playR(){
   state='show';setLock(true);msg.textContent='リズムごと覚えて…';
-  const bpm=Math.min(150,84+seq.length*3+(n-3)*6),bt=60000/bpm,t0=performance.now();
+  const bpm=Math.min(150,84+round*4+(n-3)*6),bt=60000/bpm,t0=performance.now();
   const last=off[off.length-1],len=Math.ceil(last)+1,lead=500;
   const lit=Math.min(bt*.45,280);
   for(let b=0;b<len;b++)later(()=>{tick(false);pulse(b)},lead+b*bt);
