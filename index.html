@@ -33,10 +33,13 @@ h1{font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:clamp(28px
 .lv button[aria-pressed=true]{background:var(--ink);color:var(--body)}
 .two button[aria-pressed=true]{background:var(--lit);color:#171926}
 .lv button:disabled{opacity:.5;cursor:default}
-.screen{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:14px 2px 12px}
-.msg{font-weight:800;font-size:18px;min-height:28px}
-.stat{display:flex;gap:14px;font-size:13px;color:var(--sub);white-space:nowrap}
-.stat b{display:block;font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:24px;line-height:1;color:var(--ink);text-align:right}
+.screen{display:flex;flex-direction:column;gap:10px;margin:14px 2px 12px}
+.msg{font-weight:800;font-size:18px;min-height:28px;text-align:center}
+.stat{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;font-size:13px;color:var(--sub);white-space:nowrap;text-align:center}
+.stat>div{background:var(--pad);border-radius:14px;padding:6px 4px 8px}
+.stat b{display:block;font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:24px;line-height:1.1;color:var(--ink)}
+.stat .sc b{color:var(--lit)}
+.stat .bst b{color:var(--ok)}
 .stat .sc{display:none}.rhy .stat .sc{display:block}
 .rbar{display:none;justify-content:space-between;align-items:center;margin:-4px 2px 12px}
 .rhy .rbar{display:flex}
@@ -96,7 +99,7 @@ h1{font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:clamp(28px
     </div>
     <div class="screen">
       <div class="msg" id="msg" aria-live="polite">スタートを押してね</div>
-      <div class="stat"><div>ラウンド<b id="rd">0</b></div><div class="sc">スコア<b id="sc">0</b></div><div>ベスト<b id="bs">0</b></div></div>
+      <div class="stat"><div>ラウンド<b id="rd">0</b></div><div class="sc">スコア<b id="sc">0</b></div><div class="bst">ベスト<b id="bs">0</b></div></div>
     </div>
     <div class="rbar">
       <div class="beat" id="beat" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
@@ -116,7 +119,7 @@ h1{font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:clamp(28px
   <div class="best" id="best"></div>
   <details class="how"><summary>あそびかた</summary>
     <p><b>きおくモード</b>：パッドが順番に光るので、よく見て覚えよう。光り終わったら同じ順番でタップ。正解するたびに光る数が1つ増えていきます。1回でも間違えたらゲームオーバー。</p>
-    <p><b>リズムモード</b>：メトロノームに合わせて、パッドが「順番」と「リズム」つきで光ります。見終わったら4拍のカウントのあと、同じ順番・同じリズムでタップ。タイミングがぴったりならPERFECT、少しズレてもGOOD。ボタン違い・早すぎ・遅すぎ・叩き忘れでハートが1つ減り、3つなくなるとゲームオーバー。ラウンドが進むとテンポが上がり、半拍や2拍のリズムも混ざります。コンボが続くほどスコアが伸びます。</p>
+    <p><b>リズムモード</b>：メトロノームに合わせて、パッドが「順番」と「リズム」つきで光ります。見終わったら4拍のカウントのあと、同じ順番・同じリズムでタップ。タイミングがぴったりならPERFECT、少しズレてもGOOD。ボタン違い・早すぎ・遅すぎ・叩き忘れでハートが1つ減り、3つなくなるとゲームオーバー。ラウンドが進むとテンポが上がり、半拍や2拍のリズムも混ざります。PERFECTは3点、GOODは2点、ちょい早・ちょい遅は1点。10コンボごとにボーナス5点。</p>
   </details>
 </div>
 
@@ -130,9 +133,9 @@ const WIN=260;
 let mode='mem',n=3,seq=[],off=[],exp=[],step=0,state='idle',timers=[],actx=null,sound=true;
 let hearts=3,score=0,combo=0;
 let best={3:0,4:0,5:0},bestR={3:0,4:0,5:0};
-try{Object.assign(best,JSON.parse(localStorage.getItem('pikaBest')||'{}'));Object.assign(bestR,JSON.parse(localStorage.getItem('pikaBestR')||'{}'));const s=JSON.parse(localStorage.getItem('pikaSet')||'{}');if(s.n)n=s.n;if(s.sound===false)sound=false;if(s.mode==='rhy')mode='rhy'}catch(e){}
+try{Object.assign(best,JSON.parse(localStorage.getItem('pikaBest')||'{}'));Object.assign(bestR,JSON.parse(localStorage.getItem('pikaBestR2')||'{}'));const s=JSON.parse(localStorage.getItem('pikaSet')||'{}');if(s.n)n=s.n;if(s.sound===false)sound=false;if(s.mode==='rhy')mode='rhy'}catch(e){}
 const saveSet=()=>{try{localStorage.setItem('pikaSet',JSON.stringify({n,sound,mode}))}catch(e){}};
-const saveBest=()=>{try{localStorage.setItem('pikaBest',JSON.stringify(best));localStorage.setItem('pikaBestR',JSON.stringify(bestR))}catch(e){}};
+const saveBest=()=>{try{localStorage.setItem('pikaBest',JSON.stringify(best));localStorage.setItem('pikaBestR2',JSON.stringify(bestR))}catch(e){}};
 const B=()=>mode==='rhy'?bestR:best;
 
 function tone(f,d=.18,type='triangle',vol=.15){
@@ -229,12 +232,12 @@ function tapR(i){
   if(d<-WIN)return lose(step,'早すぎ！');
   flash(i,'tap',180);tone(NOTES[i],.15);
   const a=Math.abs(d);
-  if(a<=70){combo++;add(100);judge('PERFECT','#ffd43b')}
-  else if(a<=140){combo++;add(60);judge('GOOD','#38d9a9')}
-  else{combo=0;add(20);judge(d<0?'ちょい早':'ちょい遅','#8ea0ff')}
+  if(a<=70){combo++;add(3);judge('PERFECT','#ffd43b')}
+  else if(a<=140){combo++;add(2);judge('GOOD','#38d9a9')}
+  else{combo=0;add(1);judge(d<0?'ちょい早':'ちょい遅','#8ea0ff')}
   advance();
 }
-function add(p){score+=Math.round(p*(1+Math.min(combo,20)*.05));$('sc').textContent=score;$('cb').textContent=combo>1?`${combo} コンボ`:''}
+function add(p){score+=p+(combo&&combo%10===0?5:0);$('sc').textContent=score;$('cb').textContent=combo>1?`${combo} コンボ`:''}
 function lose(k,t){
   hearts--;combo=0;$('cb').textContent='';drawHearts();judge(t,'#ff1f4b');
   flash(seq[k],'ans',900);tone(160,.3,'sawtooth',.12);
